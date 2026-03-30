@@ -26,7 +26,7 @@ Higher layers add shared knowledge and constraints. They do not override persona
 
 ## Content types
 
-Each layer can contain any combination of these content types. The type determines how Claude accesses the content. Each layer section below specifies the filesystem locations for its scope.
+The type determines how Claude accesses the content. Each layer section below specifies which content types it supports and their filesystem locations. Layers 1-3 support all content types. Layer 4 supports only CLAUDE.md, managed settings, and managed MCP — no rules, skills, or agents directories.
 
 | Content type | How Claude accesses it | Context cost |
 |---|---|---|
@@ -382,8 +382,23 @@ MDM deploys files to system-wide directories requiring administrator privileges:
 
 **macOS:** `/Library/Application Support/ClaudeCode/`
 **Linux:** `/etc/claude-code/`
+**Windows:** `C:\Program Files\ClaudeCode\`
+
+### Supported content types
+
+Layer 4 supports only three file types at the managed path:
+
+| File | Purpose |
+|---|---|
+| `CLAUDE.md` | Always-loaded org-wide instructions (cannot be excluded via `claudeMdExcludes`) |
+| `managed-settings.json` | Org-wide settings, permissions, hooks |
+| `managed-mcp.json` | MCP server governance |
+
+**No `rules/`, `skills/`, or `agents/` directories are supported at the managed path.** All always-loaded content must go in the single `CLAUDE.md` file. This makes Layer 4 a blunt instrument by design: a small number of non-negotiable directives, not a structured content library. Structured, multi-file standards belong in Layer 3.
 
 ### Content by type
+
+**CLAUDE.md** (`CLAUDE.md` at the managed path): Always-loaded org-wide instructions applied to every session for every developer on the machine. Cannot be excluded by individual settings. Use for security-critical directives that must always be present. Keep small — it consumes context every turn.
 
 **Managed settings** (`managed-settings.json`): Org-wide Claude Code configuration that cannot be overridden. Permission rules, denied tools, environment variables, hooks.
 
@@ -442,7 +457,7 @@ MDM deploys files to system-wide directories requiring administrator privileges:
 }
 ```
 
-**Org-wide rules** (via managed settings): Always-loaded directives that cannot be removed. Use sparingly because they consume context on every turn for every developer. Reserve for security-critical requirements.
+**Org-wide rules** (via `CLAUDE.md`): Since Layer 4 has no `rules/` directory, all always-loaded directives go in the managed `CLAUDE.md`. This file cannot be excluded by individual settings. Use sparingly because it consumes context on every turn for every developer. Reserve for security-critical requirements.
 
 ### What does NOT go at this layer
 
@@ -474,8 +489,7 @@ When content conflicts across layers, higher-numbered layers constrain lower one
 | Agent name collision | Project (Layer 2) > User (Layer 1). Org (Layer 3) uses `std-` prefix. |
 | Settings conflict | MDM (Layer 4) > Project (Layer 2) > User (Layer 1). |
 | MCP server governance | MDM allowlist/denylist (Layer 4) constrains all other layers. |
-| CLAUDE.md content | All layers' CLAUDE.md content is loaded. No override, they accumulate. |
-| Rules content | All layers' rules are loaded. No override, they accumulate. |
+| CLAUDE.md + rules content | All CLAUDE.md files and rules from all layers are loaded into the same context. They accumulate — nothing overrides. If any two files give contradictory instructions, there is no guaranteed winner. Avoid contradictions rather than relying on precedence. Layer 4 has no rules directory; use its CLAUDE.md instead. |
 
 ### Indexes by layer
 
