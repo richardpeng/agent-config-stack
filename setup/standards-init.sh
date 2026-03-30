@@ -71,7 +71,33 @@ echo ""
 
 if [ -d "$STANDARDS_DIR/.git" ]; then
   ok "Standards repo already exists at $STANDARDS_DIR"
-  info "Skipping initialization."
+  info "Checking for new template content..."
+
+  # Sync new template content without overwriting existing files
+  updated=0
+  while IFS= read -r -d '' file; do
+    rel="${file#$TEMPLATES_DIR/}"
+    target="$STANDARDS_DIR/$rel"
+
+    if [ ! -f "$target" ]; then
+      mkdir -p "$(dirname "$target")"
+      cp "$file" "$target"
+      # Preserve executable bit
+      if [ -x "$file" ]; then
+        chmod +x "$target"
+      fi
+      ok "Added: $rel"
+      updated=$((updated + 1))
+    elif ! diff -q "$file" "$target" > /dev/null 2>&1; then
+      warn "Differs: $rel (not overwriting)"
+    fi
+  done < <(find "$TEMPLATES_DIR" -type f -not -name '.gitkeep' -print0)
+
+  if [ "$updated" -eq 0 ]; then
+    ok "No new template content"
+  else
+    info "$updated file(s) added. Review and commit in your standards repo."
+  fi
 elif [ -d "$STANDARDS_DIR" ] && [ "$(ls -A "$STANDARDS_DIR" 2>/dev/null)" ]; then
   warn "Directory exists but is not a git repo: $STANDARDS_DIR"
   if ! confirm "Continue with this directory?"; then
@@ -99,6 +125,7 @@ else
         chmod +x "$STANDARDS_DIR/sync.sh"
         chmod +x "$STANDARDS_DIR/sync-server/run.sh"
         chmod +x "$STANDARDS_DIR/skills/sync-index/scripts/generate-index.sh"
+        chmod +x "$STANDARDS_DIR/skills/project-init/scripts/project-init.sh"
 
         # Initialize git
         git -C "$STANDARDS_DIR" init
@@ -123,6 +150,7 @@ else
         chmod +x "$STANDARDS_DIR/sync.sh" 2>/dev/null || true
         chmod +x "$STANDARDS_DIR/sync-server/run.sh" 2>/dev/null || true
         chmod +x "$STANDARDS_DIR/skills/sync-index/scripts/generate-index.sh" 2>/dev/null || true
+        chmod +x "$STANDARDS_DIR/skills/project-init/scripts/project-init.sh" 2>/dev/null || true
 
         break
         ;;

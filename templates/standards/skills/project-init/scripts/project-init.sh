@@ -1,8 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 
-# Layer 2: Project configuration setup
-# Scaffolds .claude/ directory structure and CLAUDE.md in the current project.
+# Scaffolds .claude/ directory structure and CLAUDE.md in a project.
 # Designed for version-controlled projects. Changes are visible via git diff.
 
 # Colors
@@ -32,12 +31,10 @@ confirm() {
   case "$yn" in [Yy]*) return 0 ;; *) return 1 ;; esac
 }
 
-SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TEMPLATES_DIR="$SCRIPT_DIR/../templates/project"
-PROJECT_DIR="${1:-$(pwd)}"
+PROJECT_DIR="$(pwd)"
 
 echo ""
-echo -e "${BOLD}Layer 2: Project Configuration Setup${NC}"
+echo -e "${BOLD}Project Configuration Setup${NC}"
 echo "Scaffolds .claude/ directory and CLAUDE.md for this project."
 echo ""
 info "Project directory: $PROJECT_DIR"
@@ -56,7 +53,7 @@ fi
 GIT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || echo "$PROJECT_DIR")
 if [ "$PROJECT_DIR" != "$GIT_ROOT" ]; then
   warn "Not at repository root ($GIT_ROOT)."
-  if ! confirm "Set up Layer 2 here instead of at the repo root?"; then
+  if ! confirm "Set up here instead of at the repo root?"; then
     echo "Run this script from $GIT_ROOT"
     exit 0
   fi
@@ -87,10 +84,8 @@ echo ""
 
 # settings.json
 if [ ! -f ".claude/settings.json" ]; then
-  if [ -f "$TEMPLATES_DIR/settings.json" ]; then
-    cp "$TEMPLATES_DIR/settings.json" ".claude/settings.json"
-    ok "Created .claude/settings.json from template"
-  fi
+  echo '{}' > ".claude/settings.json"
+  ok "Created .claude/settings.json"
 else
   ok "Already exists: .claude/settings.json"
 fi
@@ -126,7 +121,6 @@ if [ -f "CLAUDE.md" ]; then
   else
     echo ""
     if confirm "Add project index marker to existing CLAUDE.md?" "y"; then
-      echo "" >> "CLAUDE.md"
       cat >> "CLAUDE.md" << 'MARKER'
 
 <!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
@@ -139,15 +133,17 @@ MARKER
     fi
   fi
 else
-  if [ -f "$TEMPLATES_DIR/CLAUDE.md" ]; then
-    # Get the directory name as a default project name
-    # Escape sed special characters in replacement string (& and \)
-    project_name=$(basename "$PROJECT_DIR" | sed 's/[&\\/]/\\&/g')
+  project_name=$(basename "$PROJECT_DIR")
+  cat > "CLAUDE.md" << EOF
+# Project: ${project_name}
 
-    sed "s/{{PROJECT_NAME}}/$project_name/g" "$TEMPLATES_DIR/CLAUDE.md" > "CLAUDE.md"
-    ok "Created CLAUDE.md from template"
-    info "Edit CLAUDE.md to add project-specific information"
-  fi
+<!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
+<!-- [project-index]
+-->
+<!-- END_PROJECT_INDEX -->
+EOF
+  ok "Created CLAUDE.md"
+  info "Edit CLAUDE.md to add project-specific information"
 fi
 
 echo ""

@@ -38,11 +38,13 @@ Creates a version-controlled dotfiles structure for your personal Claude Code co
 
 ### Layer 2: Project setup
 
-```bash
-./setup/project-init.sh /path/to/your/project
+After Layer 3 is set up, bootstrap any project by running `/project-init` from within it:
+
+```
+/project-init
 ```
 
-Scaffolds `.claude/` directory structure, creates CLAUDE.md with a project index marker, symlinks AGENTS.md, and configures `.gitignore`.
+Scaffolds `.claude/` directory structure, creates CLAUDE.md with a project index marker, symlinks AGENTS.md, and configures `.gitignore`. Distributed as a Layer 3 standard skill (`std-project-init`).
 
 ### Layer 3: Cross-project standards
 
@@ -66,13 +68,12 @@ See `templates/governance/` for MDM template files. Layer 4 requires administrat
 agent-config-stack/
 ├── setup/
 │   ├── personal-init.sh        # Personal setup with migration
-│   ├── project-init.sh         # Project scaffolding
 │   └── standards-init.sh       # Standards infra setup
 ├── templates/
 │   ├── personal/               # Dotfiles starter (CLAUDE.md, settings.json)
-│   ├── project/                # Project scaffold (CLAUDE.md, settings.json)
 │   ├── standards/              # Standards repo starter
 │   │   ├── skills/sync-index/  # Index management skill
+│   │   ├── skills/project-init/ # Project bootstrapping skill
 │   │   ├── rules/              # Starter rules directory
 │   │   ├── agents/             # Starter agents directory
 │   │   ├── sync.sh             # Standards sync script
