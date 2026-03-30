@@ -5,5 +5,8 @@
 - Org standard (shared across repos) -> Layer 3: standards repo, synced as std-*
 - Enforced policy -> Layer 4: MDM
 
+Valid content types under .claude/: skills/, rules/, agents/, settings.json, settings.local.json.
+Do not create other directories. Use these types for all content.
+
 Skills that only make sense at one layer should only exist at that layer.
 Rules are always-loaded — prefer skills for reference content.
