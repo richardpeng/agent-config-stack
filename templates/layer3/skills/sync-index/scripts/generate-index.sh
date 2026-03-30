@@ -41,7 +41,9 @@ collect_items() {
   done
 
   # Sort and join with commas
-  printf '%s\n' "${items[@]}" 2>/dev/null | sort | paste -sd ',' -
+  if [ ${#items[@]} -gt 0 ]; then
+    printf '%s\n' "${items[@]}" | sort | paste -sd ',' -
+  fi
 }
 
 # Build the index content

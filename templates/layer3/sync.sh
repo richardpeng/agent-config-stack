@@ -52,7 +52,7 @@ fi
 
 # Rules (namespaced under std/)
 if [ -d "$STANDARDS_DIR/rules" ]; then
-  mkdir -p "$CLAUDE_DIR/rules/org"
+  mkdir -p "$CLAUDE_DIR/rules/std"
   rsync -a --delete "$STANDARDS_DIR/rules/" "$CLAUDE_DIR/rules/std/"
 fi
 
@@ -94,7 +94,9 @@ collect_names() {
     items+=("$name")
   done
 
-  printf '%s\n' "${items[@]}" 2>/dev/null | sort | paste -sd ',' -
+  if [ ${#items[@]} -gt 0 ]; then
+    printf '%s\n' "${items[@]}" | sort | paste -sd ',' -
+  fi
 }
 
 {
@@ -103,7 +105,7 @@ collect_names() {
   skills=$(find "$CLAUDE_DIR/skills/" -maxdepth 1 -name 'std-*' -type d -exec basename {} \; 2>/dev/null | sed 's/^std-//' | sort | paste -sd ',' -)
   [ -n "$skills" ] && echo "<!-- skills:{$skills} -->"
 
-  rules=$(collect_names "$CLAUDE_DIR/rules/org" ".md")
+  rules=$(collect_names "$CLAUDE_DIR/rules/std" ".md")
   [ -n "$rules" ] && echo "<!-- rules:{$rules} -->"
 
   agents_raw=$(find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'std-*.md' -exec basename {} \; 2>/dev/null | sed 's/^std-//;s/\.md$//' | sort | paste -sd ',' -)
