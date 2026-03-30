@@ -525,6 +525,28 @@ All four layers. Add MDM-deployed governance on top of everything else. Layer 4 
 
 ---
 
+## Which layer does this belong in?
+
+When adding new content (a skill, rule, agent, or tool), ask: **who benefits from consistency?**
+
+| If the content is... | It belongs in... | Because... |
+|---|---|---|
+| A personal preference or individual workflow | **Layer 1 (Personal)** | Variation across people is fine |
+| Specific to a single codebase | **Layer 2 (Project)** | It only makes sense in that repo's context |
+| Something that should be consistent across projects and people | **Layer 3 (Standards)** | Org-wide consistency is the goal |
+| A security policy or hard constraint that cannot be overridden | **Layer 4 (Governance)** | Enforcement, not guidance |
+
+**Examples:**
+
+- Editor formatting preferences → Layer 1
+- "This repo uses a monorepo layout with packages/" → Layer 2
+- Project bootstrap script → Layer 3 (consistent project structure across the org)
+- "Never send code to third-party paste services" → Layer 4
+
+**When in doubt:** if you're tempted to put something in Layer 1 but would want every new team member to have it too, it's Layer 3. If you're tempted to put something in Layer 2 but it applies to all your repos, it's also Layer 3. Layer 3 is the default for anything that isn't clearly personal or clearly project-specific.
+
+---
+
 ## Design decisions
 
 **Passive context over auto-invocation.** Vercel's agent evals show that always-loaded content (CLAUDE.md, rules files) is more reliably applied than content that depends on the agent deciding to retrieve it. The architecture uses compressed indexes in always-loaded files pointing to skills for progressive disclosure.
