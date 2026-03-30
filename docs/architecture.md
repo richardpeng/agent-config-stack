@@ -522,3 +522,15 @@ Layers 1 + 2 + 3. Add the standards repo and MCP init sync for cross-project con
 
 **Organization with compliance requirements:**
 All four layers. Add MDM-deployed governance on top of everything else. Layer 4 constrains what the other layers can do but doesn't replace their content.
+
+---
+
+## Design decisions
+
+**Passive context over auto-invocation.** Vercel's agent evals show that always-loaded content (CLAUDE.md, rules files) is more reliably applied than content that depends on the agent deciding to retrieve it. The architecture uses compressed indexes in always-loaded files pointing to skills for progressive disclosure.
+
+**MCP as a lifecycle hook, not a knowledge delivery mechanism.** The Layer 3 MCP server's only job is to run a sync script on session start. It exposes no tools. This avoids the auto-invocation reliability problem while ensuring universal session-start coverage.
+
+**Project over team.** Teams reshuffle during re-orgs. Standards tied to team membership become orphaned. This architecture scopes content to projects (which outlive teams) and organizations (which outlive re-orgs).
+
+**Whole-directory symlinks for Layer 1.** Instead of symlinking individual files, entire directories (`~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/rules/`) are symlinked to the dotfiles repo. New content added to these directories is automatically version-controlled.

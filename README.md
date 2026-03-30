@@ -62,8 +62,7 @@ See `templates/layer4/` for MDM template files. Layer 4 requires administrator d
 
 ## Documentation
 
-- [Architecture guide](docs/architecture.md): Full description of each layer, content types, indexes, precedence rules, and how to choose your layers.
-- [Skills vs. subagents](docs/skills-vs-subagents.md): When to use each context delivery mechanism (CLAUDE.md, skills, subagents, MCP servers) and the auto-invocation reliability problem.
+- [Architecture guide](docs/architecture.md): Full description of each layer, content types, indexes, precedence rules, design decisions, and how to choose your layers.
 
 ## Repository structure
 
@@ -87,16 +86,6 @@ agent-config-stack/
     ├── architecture.md
     └── skills-vs-subagents.md
 ```
-
-## Key design decisions
-
-**Passive context over auto-invocation.** Vercel's agent evals show that always-loaded content (CLAUDE.md, rules files) is more reliably applied than content that depends on the agent deciding to retrieve it. The architecture uses compressed indexes in always-loaded files pointing to skills for progressive disclosure.
-
-**MCP as a lifecycle hook, not a knowledge delivery mechanism.** The Layer 3 MCP server's only job is to run a sync script on session start. It exposes no tools. This avoids the auto-invocation reliability problem while ensuring universal session-start coverage.
-
-**Project over team.** Teams reshuffle during re-orgs. Standards tied to team membership become orphaned. This architecture scopes content to projects (which outlive teams) and organizations (which outlive re-orgs).
-
-**Whole-directory symlinks for Layer 1.** Instead of symlinking individual files, entire directories (`~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/rules/`) are symlinked to the dotfiles repo. New content added to these directories is automatically version-controlled.
 
 ## License
 
