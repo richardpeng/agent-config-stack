@@ -45,7 +45,7 @@ prompt_value() {
 }
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TEMPLATES_DIR="$SCRIPT_DIR/../templates/layer3"
+TEMPLATES_DIR="$SCRIPT_DIR/../templates/standards"
 
 echo ""
 echo -e "${BOLD}Layer 3: Cross-Project Standards Setup${NC}"

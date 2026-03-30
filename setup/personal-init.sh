@@ -315,7 +315,7 @@ done
 # ─────────────────────────────────────────────────────────
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TEMPLATES_DIR="$SCRIPT_DIR/../templates/layer1"
+TEMPLATES_DIR="$SCRIPT_DIR/../templates/personal"
 
 for file in "${MANAGEABLE_FILES[@]}"; do
   # Only create templates if the file doesn't exist in dotfiles yet
@@ -411,5 +411,5 @@ echo ""
 info "Next steps:"
 echo "  1. Review the files in $DOTFILES_DIR"
 echo "  2. Commit and push: cd $DOTFILES_DIR && git add -A && git commit -m 'Initial Layer 1 setup'"
-echo "  3. (Optional) Run layer2-init.sh in a project to set up project-level config"
+echo "  3. (Optional) Run project-init.sh in a project to set up project-level config"
 echo ""

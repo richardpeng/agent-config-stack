@@ -31,8 +31,7 @@ Four layers, adopted incrementally:
 ### Layer 1: Personal setup
 
 ```bash
-chmod +x setup/layer1-init.sh
-./setup/layer1-init.sh
+./setup/personal-init.sh
 ```
 
 Creates a version-controlled dotfiles structure for your personal Claude Code configuration. Symlinks entire directories into `~/.claude/` so all new content is automatically tracked. Handles migration of existing content interactively.
@@ -40,9 +39,7 @@ Creates a version-controlled dotfiles structure for your personal Claude Code co
 ### Layer 2: Project setup
 
 ```bash
-chmod +x setup/layer2-init.sh
-cd /path/to/your/project
-/path/to/agent-config-stack/setup/layer2-init.sh
+./setup/project-init.sh /path/to/your/project
 ```
 
 Scaffolds `.claude/` directory structure, creates CLAUDE.md with a project index marker, symlinks AGENTS.md, and configures `.gitignore`.
@@ -50,15 +47,14 @@ Scaffolds `.claude/` directory structure, creates CLAUDE.md with a project index
 ### Layer 3: Cross-project standards
 
 ```bash
-chmod +x setup/layer3-init.sh
-./setup/layer3-init.sh
+./setup/standards-init.sh
 ```
 
 Creates a standards repo from the template (or clones an existing one), installs a minimal MCP server that syncs standards on every session start, and runs the initial sync. Projects opt in to the standards index by running `/sync-index`.
 
 ### Layer 4: Org governance
 
-See `templates/layer4/` for MDM template files. Layer 4 requires administrator deployment and is not scripted.
+See `templates/governance/` for MDM template files. Layer 4 requires administrator deployment and is not scripted.
 
 ## Documentation
 
@@ -69,19 +65,19 @@ See `templates/layer4/` for MDM template files. Layer 4 requires administrator d
 ```
 agent-config-stack/
 ├── setup/
-│   ├── layer1-init.sh          # Personal setup with migration
-│   ├── layer2-init.sh          # Project scaffolding
-│   └── layer3-init.sh          # Standards infra setup
+│   ├── personal-init.sh        # Personal setup with migration
+│   ├── project-init.sh         # Project scaffolding
+│   └── standards-init.sh       # Standards infra setup
 ├── templates/
-│   ├── layer1/                 # Dotfiles starter (CLAUDE.md, settings.json)
-│   ├── layer2/                 # Project scaffold (CLAUDE.md, settings.json)
-│   ├── layer3/                 # Standards repo starter
+│   ├── personal/               # Dotfiles starter (CLAUDE.md, settings.json)
+│   ├── project/                # Project scaffold (CLAUDE.md, settings.json)
+│   ├── standards/              # Standards repo starter
 │   │   ├── skills/sync-index/  # Index management skill
 │   │   ├── rules/              # Starter rules directory
 │   │   ├── agents/             # Starter agents directory
 │   │   ├── sync.sh             # Standards sync script
 │   │   └── sync-server/        # MCP init-only server
-│   └── layer4/                 # MDM templates (reference only)
+│   └── governance/             # MDM templates (reference only)
 └── docs/
     ├── architecture.md
     └── skills-vs-subagents.md

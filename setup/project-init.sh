@@ -33,8 +33,8 @@ confirm() {
 }
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
-TEMPLATES_DIR="$SCRIPT_DIR/../templates/layer2"
-PROJECT_DIR="$(pwd)"
+TEMPLATES_DIR="$SCRIPT_DIR/../templates/project"
+PROJECT_DIR="${1:-$(pwd)}"
 
 echo ""
 echo -e "${BOLD}Layer 2: Project Configuration Setup${NC}"

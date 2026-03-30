@@ -132,7 +132,7 @@ rules/std-index.md
 agents/std-*
 ```
 
-The `setup/layer1-init.sh` script automates this setup, including interactive migration of existing content.
+The `setup/personal-init.sh` script automates this setup, including interactive migration of existing content.
 
 ### Content by type
 
