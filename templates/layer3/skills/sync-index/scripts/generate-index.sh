@@ -29,9 +29,9 @@ collect_items() {
     local name
     name=$(basename "$item")
 
-    # Skip hidden files and org-standards (managed by Layer 3)
+    # Skip hidden files and org (managed by Layer 3)
     [[ "$name" == .* ]] && continue
-    [[ "$name" == org-standards* ]] && continue
+    [[ "$name" == std-* ]] && continue
 
     if [ -n "$strip_ext" ]; then
       name="${name%$strip_ext}"

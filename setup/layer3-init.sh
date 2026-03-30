@@ -199,25 +199,29 @@ info "Synced content:"
 for dir in skills rules agents; do
   target="$HOME/.claude/$dir"
   if [ -d "$target" ]; then
-    # Count org-standards items
+    # Count std items
     case "$dir" in
-      skills|rules)
-        org_dir="$target/org-standards"
-        if [ -d "$org_dir" ]; then
-          count=$(find "$org_dir" -maxdepth 1 -mindepth 1 | wc -l | tr -d ' ')
-          echo "  $dir/org-standards/: $count item(s)"
+      skills)
+        count=$(find "$target" -maxdepth 1 -name 'std-*' -type d | wc -l | tr -d ' ')
+        echo "  skills/std-*: $count item(s)"
+        ;;
+      rules)
+        std_dir="$target/std"
+        if [ -d "$std_dir" ]; then
+          count=$(find "$std_dir" -maxdepth 1 -mindepth 1 | wc -l | tr -d ' ')
+          echo "  rules/std/: $count item(s)"
         fi
         ;;
       agents)
-        count=$(find "$target" -maxdepth 1 -name 'org-standards-*' | wc -l | tr -d ' ')
-        echo "  agents/org-standards-*: $count item(s)"
+        count=$(find "$target" -maxdepth 1 -name 'std-*' | wc -l | tr -d ' ')
+        echo "  agents/std-*: $count item(s)"
         ;;
     esac
   fi
 done
 
-if [ -f "$HOME/.claude/rules/org-standards-index.md" ]; then
-  echo "  Org index: ~/.claude/rules/org-standards-index.md"
+if [ -f "$HOME/.claude/rules/std-index.md" ]; then
+  echo "  Standards index: ~/.claude/rules/std-index.md"
 fi
 
 echo ""

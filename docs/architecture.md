@@ -123,13 +123,13 @@ ln -s ~/dotfiles/claude/skills ~/.claude/skills
 ln -s ~/dotfiles/claude/agents ~/.claude/agents
 ```
 
-When Layer 3 is also in use, the sync script writes org-standards content into subdirectories within these symlinked directories (e.g., `~/.claude/skills/org-standards/`). Add these to the dotfiles repo's `.gitignore` since they are version-controlled in the standards repo separately:
+When Layer 3 is also in use, the sync script writes standards content into these symlinked directories using the `std-` prefix (e.g., `~/.claude/skills/std-*/`). Add these to the dotfiles repo's `.gitignore` since they are version-controlled in the standards repo separately:
 
 ```gitignore
-skills/org-standards/
-rules/org-standards/
-rules/org-standards-index.md
-agents/org-standards-*
+skills/std-*
+rules/std/
+rules/std-index.md
+agents/std-*
 ```
 
 The `setup/layer1-init.sh` script automates this setup, including interactive migration of existing content.
@@ -334,16 +334,16 @@ On every session start, the MCP server's `initialize` handler runs the sync scri
 Key behaviors:
 
 - **Always pull on default branch.** If the repo is on a feature branch (someone is iterating on a standard), the script skips the pull and prints a warning to stderr.
-- **Namespaced destinations.** Org skills go to `~/.claude/skills/org-standards/`. Org rules go to `~/.claude/rules/org-standards/`. Org agents are prefixed `org-standards-*`. The sync never touches content outside these namespaces, so personal skills and project-level content are safe.
-- **Org standards index at user level.** The org index is written to `~/.claude/rules/org-standards-index.md`, which is always loaded in every session. This is separate from the project index.
+- **Namespaced destinations.** Org skills are prefixed `std-*` in `~/.claude/skills/`. Org rules go to `~/.claude/rules/std/`. Org agents are prefixed `std-*` in `~/.claude/agents/`. The sync never touches content outside these namespaces, so personal skills and project-level content are safe.
+- **Standards index at user level.** The standards index is written to `~/.claude/rules/std-index.md`, which is always loaded in every session. This is separate from the project index.
 - **Project index regeneration.** If the current project's CLAUDE.md contains the `BEGIN_PROJECT_INDEX` marker, the project index is regenerated from the project's `.claude/` directory.
 
 ### The org standards index
 
-The org standards index lives at `~/.claude/rules/org-standards-index.md` and is always loaded in every session. It lists available org skills, rules, and agents so Claude knows what cross-project standards exist.
+The standards index lives at `~/.claude/rules/std-index.md` and is always loaded in every session. It lists available org skills, rules, and agents so Claude knows what cross-project standards exist.
 
 ```markdown
-<!-- [org-standards-index] -->
+<!-- [std-index] -->
 <!-- skills:{api-patterns,error-handling,test-conventions,db-migrations,sync-index} -->
 <!-- rules:{secrets-policy,query-safety,logging-requirements} -->
 <!-- agents:{standards-reviewer,dependency-auditor} -->
@@ -470,8 +470,8 @@ When content conflicts across layers, higher-numbered layers constrain lower one
 
 | Conflict type | Resolution |
 |---|---|
-| Skill name collision | Project (Layer 2) > User (Layer 1). Org (Layer 3) uses `org-standards/` namespace to avoid collisions. |
-| Agent name collision | Project (Layer 2) > User (Layer 1). Org (Layer 3) uses `org-standards-` prefix. |
+| Skill name collision | Project (Layer 2) > User (Layer 1). Org (Layer 3) uses `std-` prefix to avoid collisions. |
+| Agent name collision | Project (Layer 2) > User (Layer 1). Org (Layer 3) uses `std-` prefix. |
 | Settings conflict | MDM (Layer 4) > Project (Layer 2) > User (Layer 1). |
 | MCP server governance | MDM allowlist/denylist (Layer 4) constrains all other layers. |
 | CLAUDE.md content | All layers' CLAUDE.md content is loaded. No override, they accumulate. |
@@ -482,7 +482,7 @@ When content conflicts across layers, higher-numbered layers constrain lower one
 | Layer | Index location | What it indexes | Managed by |
 |---|---|---|---|
 | 2 (Project) | CLAUDE.md (HTML comments) | Project skills, rules, agents | `/sync-index` skill |
-| 3 (Cross-project) | `~/.claude/rules/org-standards-index.md` | Org standards skills, rules, agents | Sync script |
+| 3 (Cross-project) | `~/.claude/rules/std-index.md` | Org standards skills, rules, agents | Sync script |
 
 Layer 1 (Personal) typically doesn't need an index because personal content is small and managed directly. Layer 4 (Org) content is enforced via settings, not indexed.
 

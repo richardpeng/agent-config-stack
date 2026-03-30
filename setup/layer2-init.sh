@@ -141,7 +141,8 @@ MARKER
 else
   if [ -f "$TEMPLATES_DIR/CLAUDE.md" ]; then
     # Get the directory name as a default project name
-    project_name=$(basename "$PROJECT_DIR")
+    # Escape sed special characters in replacement string (& and \)
+    project_name=$(basename "$PROJECT_DIR" | sed 's/[&\\/]/\\&/g')
 
     sed "s/{{PROJECT_NAME}}/$project_name/g" "$TEMPLATES_DIR/CLAUDE.md" > "CLAUDE.md"
     ok "Created CLAUDE.md from template"

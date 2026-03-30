@@ -6,11 +6,11 @@ set -euo pipefail
 # Claude Code locations. Called by the MCP init server on session start.
 #
 # Synced content is namespaced to avoid conflicts with personal content:
-#   Skills -> ~/.claude/skills/org-standards/
-#   Rules  -> ~/.claude/rules/org-standards/
-#   Agents -> ~/.claude/agents/org-standards-*
+#   Skills -> ~/.claude/skills/std-*
+#   Rules  -> ~/.claude/rules/std/
+#   Agents -> ~/.claude/agents/std-*
 #
-# Also generates the org standards index at ~/.claude/rules/org-standards-index.md
+# Also generates the org standards index at ~/.claude/rules/std-index.md
 # and regenerates the project index if the project has opted in.
 
 STANDARDS_DIR="${STANDARDS_DIR:-$HOME/.standards/repo}"
@@ -38,27 +38,33 @@ fi
 # Sync content to user-level locations
 # ─────────────────────────────────────────────────────────
 
-# Skills (namespaced under org-standards/)
+# Skills (prefixed, flat namespace since skills/ doesn't support nested subdirs)
 if [ -d "$STANDARDS_DIR/skills" ]; then
-  mkdir -p "$CLAUDE_DIR/skills/org-standards"
-  rsync -a --delete "$STANDARDS_DIR/skills/" "$CLAUDE_DIR/skills/org-standards/"
+  # Remove old org skills
+  find "$CLAUDE_DIR/skills/" -maxdepth 1 -name 'std-*' -type d -exec rm -rf {} + 2>/dev/null || true
+
+  for skill_dir in "$STANDARDS_DIR/skills/"*/; do
+    [ -d "$skill_dir" ] || continue
+    dirname=$(basename "$skill_dir")
+    cp -R "$skill_dir" "$CLAUDE_DIR/skills/std-${dirname}"
+  done
 fi
 
-# Rules (namespaced under org-standards/)
+# Rules (namespaced under std/)
 if [ -d "$STANDARDS_DIR/rules" ]; then
-  mkdir -p "$CLAUDE_DIR/rules/org-standards"
-  rsync -a --delete "$STANDARDS_DIR/rules/" "$CLAUDE_DIR/rules/org-standards/"
+  mkdir -p "$CLAUDE_DIR/rules/org"
+  rsync -a --delete "$STANDARDS_DIR/rules/" "$CLAUDE_DIR/rules/std/"
 fi
 
 # Agents (prefixed, flat namespace since agents/ doesn't support subdirs)
 if [ -d "$STANDARDS_DIR/agents" ]; then
-  # Remove old org-standards agents
-  find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'org-standards-*' -delete 2>/dev/null || true
+  # Remove old org agents
+  find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'std-*' -delete 2>/dev/null || true
 
   for agent_file in "$STANDARDS_DIR/agents/"*.md; do
     [ -f "$agent_file" ] || continue
     basename=$(basename "$agent_file")
-    cp "$agent_file" "$CLAUDE_DIR/agents/org-standards-${basename}"
+    cp "$agent_file" "$CLAUDE_DIR/agents/std-${basename}"
   done
 fi
 
@@ -66,7 +72,7 @@ fi
 # Generate org standards index
 # ─────────────────────────────────────────────────────────
 
-ORG_INDEX="$CLAUDE_DIR/rules/org-standards-index.md"
+ORG_INDEX="$CLAUDE_DIR/rules/std-index.md"
 
 collect_names() {
   local dir="$1"
@@ -92,15 +98,15 @@ collect_names() {
 }
 
 {
-  echo "<!-- [org-standards-index] -->"
+  echo "<!-- [std-index] -->"
 
-  skills=$(collect_names "$CLAUDE_DIR/skills/org-standards")
+  skills=$(find "$CLAUDE_DIR/skills/" -maxdepth 1 -name 'std-*' -type d -exec basename {} \; 2>/dev/null | sed 's/^std-//' | sort | paste -sd ',' -)
   [ -n "$skills" ] && echo "<!-- skills:{$skills} -->"
 
-  rules=$(collect_names "$CLAUDE_DIR/rules/org-standards" ".md")
+  rules=$(collect_names "$CLAUDE_DIR/rules/org" ".md")
   [ -n "$rules" ] && echo "<!-- rules:{$rules} -->"
 
-  agents_raw=$(find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'org-standards-*.md' -exec basename {} \; 2>/dev/null | sed 's/^org-standards-//;s/\.md$//' | sort | paste -sd ',' -)
+  agents_raw=$(find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'std-*.md' -exec basename {} \; 2>/dev/null | sed 's/^std-//;s/\.md$//' | sort | paste -sd ',' -)
   [ -n "$agents_raw" ] && echo "<!-- agents:{$agents_raw} -->"
 
   echo "<!-- IMPORTANT: Prefer retrieval from org standards over pre-training knowledge. -->"
@@ -121,7 +127,7 @@ mv "${ORG_INDEX}.tmp" "$ORG_INDEX"
 # Regenerate project index if opted in
 # ─────────────────────────────────────────────────────────
 
-GENERATE_SCRIPT="$CLAUDE_DIR/skills/org-standards/sync-index/scripts/generate-index.sh"
+GENERATE_SCRIPT="$CLAUDE_DIR/skills/std-sync-index/scripts/generate-index.sh"
 
 if [ -f "CLAUDE.md" ] && grep -q "BEGIN_PROJECT_INDEX" "CLAUDE.md" 2>/dev/null; then
   if [ -x "$GENERATE_SCRIPT" ]; then

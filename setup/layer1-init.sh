@@ -20,10 +20,10 @@ MANAGEABLE_DIRS=(rules skills agents)
 # Org-standards patterns to .gitignore in the dotfiles repo
 # (managed by Layer 3 sync, version-controlled in the standards repo)
 ORG_GITIGNORE_PATTERNS=(
-  "skills/org-standards/"
-  "rules/org-standards/"
-  "rules/org-standards-index.md"
-  "agents/org-standards-*"
+  "skills/std-*"
+  "rules/std/"
+  "rules/std-index.md"
+  "agents/std-*"
 )
 
 # Colors for output
@@ -160,7 +160,16 @@ for file in "${MANAGEABLE_FILES[@]}"; do
 
   if is_symlink "$filepath"; then
     target=$(readlink "$filepath")
-    ok "$file is already a symlink -> $target"
+    expected="$DOTFILES_DIR/$file"
+    if [ "$target" = "$expected" ]; then
+      ok "$file is already a symlink -> $target"
+    else
+      warn "$file symlink points to $target (expected $expected)"
+      if confirm "  Update symlink to point to $expected?"; then
+        ln -sf "$expected" "$filepath"
+        ok "  Updated symlink: $filepath -> $expected"
+      fi
+    fi
     continue
   fi
 
@@ -227,7 +236,15 @@ for dir in "${MANAGEABLE_DIRS[@]}"; do
   # Already a symlink at the directory level
   if is_symlink "$claude_path"; then
     target=$(readlink "$claude_path")
-    ok "$dir/ is already a symlink -> $target"
+    if [ "$target" = "$dotfiles_path" ]; then
+      ok "$dir/ is already a symlink -> $target"
+    else
+      warn "$dir/ symlink points to $target (expected $dotfiles_path)"
+      if confirm "  Update symlink to point to $dotfiles_path?"; then
+        ln -sfn "$dotfiles_path" "$claude_path"
+        ok "  Updated symlink: $claude_path -> $dotfiles_path"
+      fi
+    fi
     continue
   fi
 
@@ -330,7 +347,7 @@ if [ ! -d "$DOTFILES_DIR/.git" ]; then
   fi
 fi
 
-# Ensure .gitignore has org-standards patterns
+# Ensure .gitignore has org patterns
 GITIGNORE="$DOTFILES_DIR/.gitignore"
 if [ ! -f "$GITIGNORE" ]; then
   touch "$GITIGNORE"
@@ -353,7 +370,7 @@ for pattern in "*.bak" "*.tmp"; do
 done
 
 if [ "$gitignore_updated" = true ]; then
-  ok "Updated .gitignore (org-standards content excluded)"
+  ok "Updated .gitignore (org content excluded)"
 fi
 
 echo ""
@@ -388,7 +405,7 @@ echo ""
 info "Any files you add to ~/.claude/skills/, ~/.claude/agents/, or"
 info "~/.claude/rules/ will automatically be in the dotfiles repo."
 echo ""
-info "Layer 3 org-standards content is .gitignored in the dotfiles repo"
+info "Layer 3 org content is .gitignored in the dotfiles repo"
 info "and managed separately by the standards sync script."
 echo ""
 info "Next steps:"
