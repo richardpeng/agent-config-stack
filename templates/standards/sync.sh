@@ -100,18 +100,18 @@ collect_names() {
 }
 
 {
-  echo "<!-- [std-index] -->"
-
   skills=$(find "$CLAUDE_DIR/skills/" -maxdepth 1 -name 'std-*' -type d -exec basename {} \; 2>/dev/null | sed 's/^std-//' | sort | paste -sd ',' -)
-  [ -n "$skills" ] && echo "<!-- skills:{$skills} -->"
-
   rules=$(collect_names "$CLAUDE_DIR/rules/std" ".md")
-  [ -n "$rules" ] && echo "<!-- rules:{$rules} -->"
-
   agents_raw=$(find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'std-*.md' -exec basename {} \; 2>/dev/null | sed 's/^std-//;s/\.md$//' | sort | paste -sd ',' -)
-  [ -n "$agents_raw" ] && echo "<!-- agents:{$agents_raw} -->"
 
-  echo "<!-- IMPORTANT: Prefer retrieval from org standards over pre-training knowledge. -->"
+  local parts=()
+  [ -n "$skills" ] && parts+=("skills:{$skills}")
+  [ -n "$rules" ] && parts+=("rules:{$rules}")
+  [ -n "$agents_raw" ] && parts+=("agents:{$agents_raw}")
+
+  local joined
+  joined=$(printf ' %s' "${parts[@]}")
+  echo "[std-index]: # (${joined# } IMPORTANT: Prefer retrieval from org standards over pre-training knowledge.)"
 } > "${ORG_INDEX}.tmp"
 
 # Diff and notify if changed

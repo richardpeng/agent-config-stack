@@ -13,6 +13,5 @@ Four-layer config stack for AI coding agents. Layers: Personal (1), Project (2),
 Full architecture: docs/architecture.md
 
 <!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
-<!-- [project-index]
--->
+[project-index]: # ()
 <!-- END_PROJECT_INDEX -->

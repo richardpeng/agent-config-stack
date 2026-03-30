@@ -55,25 +55,20 @@ build_index() {
   rules=$(collect_items "$CLAUDE_DIR/rules" ".md")
   agents=$(collect_items "$CLAUDE_DIR/agents" ".md")
 
+  local parts=()
+
+  [ -n "$skills" ] && parts+=("skills:{$skills}")
+  [ -n "$rules" ] && parts+=("rules:{$rules}")
+  [ -n "$agents" ] && parts+=("agents:{$agents}")
+
   echo "<!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->"
-  echo "<!-- [project-index]"
-
-  if [ -n "$skills" ]; then
-    echo "skills:{$skills}"
-    has_content=true
+  if [ ${#parts[@]} -gt 0 ]; then
+    local joined
+    joined=$(printf ' %s' "${parts[@]}")
+    echo "[project-index]: # (${joined# })"
+  else
+    echo "[project-index]: # ()"
   fi
-
-  if [ -n "$rules" ]; then
-    echo "rules:{$rules}"
-    has_content=true
-  fi
-
-  if [ -n "$agents" ]; then
-    echo "agents:{$agents}"
-    has_content=true
-  fi
-
-  echo "-->"
   echo "<!-- END_PROJECT_INDEX -->"
 }
 

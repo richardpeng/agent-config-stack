@@ -32,7 +32,8 @@ The type determines how Claude accesses the content. Each layer section below sp
 |---|---|---|
 | CLAUDE.md | Always loaded, every turn | Persistent (compress aggressively) |
 | Settings | Configuration for Claude Code behavior, permissions, hooks | None (not loaded as context) |
-| Rules | Always loaded, every turn | Persistent (keep minimal) |
+| Rules (unconditional) | Always loaded, every turn | Persistent (keep minimal) |
+| Rules (path-scoped) | Loaded when Claude reads files matching `paths` glob in frontmatter | On demand |
 | Skills | Description always loaded (~100 tokens), full content on invocation | On demand |
 | Agents | Description always loaded, runs in isolated context | On demand, isolated |
 | Hooks | Deterministic, fires on lifecycle events | None (runs externally) |
@@ -50,17 +51,15 @@ agents:{test-runner,migration-planner}
 
 No descriptions or headers from file contents are included. Skill, rule, and agent names must be descriptive enough on their own. This keeps indexes to a few hundred bytes.
 
-Indexes are wrapped in HTML comments so they are invisible in rendered markdown (GitHub, VS Code preview, documentation sites) but visible to Claude reading the raw file:
+Indexes use markdown reference-style link definitions. This format is invisible in rendered markdown (GitHub, VS Code preview, documentation sites) but survives into Claude's context. HTML comments are stripped from CLAUDE.md before context injection, so they cannot be used for content Claude needs to see.
 
 ```markdown
 <!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
-<!-- [project-index]
-skills:{deploy,pr-review,generate-client}
-rules:{project-conventions}
-agents:{test-runner,migration-planner}
--->
+[project-index]: # (skills:{deploy,pr-review,generate-client} rules:{project-conventions} agents:{test-runner,migration-planner})
 <!-- END_PROJECT_INDEX -->
 ```
+
+The HTML comment markers are for the sync script (to locate and regenerate the index). They are stripped before context injection, which is fine — Claude only needs the reference link line. The `[project-index]` label tells Claude what the line is, and the parenthesized content lists available items.
 
 **Project indexes** live in the project's CLAUDE.md and list project-level content. They are managed by the `/sync-index` skill.
 
@@ -140,7 +139,7 @@ The `setup/personal-init.sh` script automates this setup, including interactive 
 
 **Settings** (`~/.claude/settings.json`): Personal Claude Code configuration. Default model, permission rules, environment variables, user-level hooks. Not loaded as context, but controls Claude Code behavior.
 
-**Rules** (`~/.claude/rules/`): Always-loaded personal directives too specific for CLAUDE.md but important enough to be present every turn. Preferred libraries, coding patterns, workflow reminders.
+**Rules** (`~/.claude/rules/`): Personal directives too specific for CLAUDE.md. Unconditional rules (no frontmatter) load every turn. Path-scoped rules (with `paths` frontmatter) load only when Claude reads matching files. At the personal layer, most rules are unconditional since they reflect preferences that apply everywhere.
 
 **Skills** (`~/.claude/skills/`): Personal workflows invoked via `/skill-name`. Commit message formatting, weekly review procedures, code generation templates. Use skills for anything too large for CLAUDE.md that you want available across projects.
 
@@ -197,7 +196,7 @@ Edit files in your dotfiles repo, commit, and push. Symlinks mean changes are im
 
 ### Content by type
 
-**CLAUDE.md** (project root): Compressed, always-in-context project knowledge. Includes a project index (if the project has opted in via `/sync-index`) that lists the project's own skills, agents, and rules. The index is wrapped in HTML comments so it's invisible in rendered markdown but visible to Claude reading the raw file.
+**CLAUDE.md** (project root): Compressed, always-in-context project knowledge. Includes a project index (if the project has opted in via `/sync-index`) that lists the project's own skills, agents, and rules. The index uses a reference-style link definition, which is invisible in rendered markdown but survives into Claude's context (unlike HTML comments, which are stripped).
 
 ```markdown
 # Project: payments-api
@@ -205,11 +204,7 @@ Edit files in your dotfiles repo, commit, and push. Symlinks mean changes are im
 Go 1.22, PostgreSQL, gRPC + REST gateway.
 
 <!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
-<!-- [project-index]
-skills:{deploy,pr-review,generate-client}
-rules:{project-conventions}
-agents:{test-runner,migration-planner}
--->
+[project-index]: # (skills:{deploy,pr-review,generate-client} rules:{project-conventions} agents:{test-runner,migration-planner})
 <!-- END_PROJECT_INDEX -->
 
 ## Project structure
@@ -220,7 +215,20 @@ migrations/    - Database migrations
 
 **Settings** (`.claude/settings.json`): Project-level Claude Code configuration including hooks, permission rules, and environment variables. Shared via version control. `.claude/settings.local.json` allows personal overrides that are gitignored.
 
-**Rules** (`.claude/rules/`): Always-loaded project-specific directives. Conventions too important to depend on skill invocation but too project-specific for org standards.
+**Rules** (`.claude/rules/`): Project-specific directives. Rules without frontmatter are unconditional — always loaded, every turn. Rules with a `paths` frontmatter field are path-scoped — loaded on demand when Claude reads files matching the glob pattern.
+
+```markdown
+---
+paths:
+  - "src/api/**/*.ts"
+  - "src/handlers/**/*.ts"
+---
+# API conventions
+- All handlers return { data, error } shape
+- Use zod for request body validation
+```
+
+This distinction matters for context management. Unconditional rules consume context every turn, so they should be reserved for directives that apply globally (naming conventions, error handling patterns). Path-scoped rules only load when relevant, making them better for area-specific conventions (API patterns, test structure, migration rules) that would waste context when working in unrelated parts of the codebase. In a large project, prefer path-scoped rules over unconditional ones. Reserve unconditional rules for things that truly apply everywhere.
 
 **Skills** (`.claude/skills/`): Project-specific workflows. Deployment procedures, PR review checklists, code generation templates, testing workflows. Invoked via `/skill-name`.
 
@@ -343,11 +351,7 @@ Key behaviors:
 The standards index lives at `~/.claude/rules/std-index.md` and is always loaded in every session. It lists available org skills, rules, and agents so Claude knows what cross-project standards exist.
 
 ```markdown
-<!-- [std-index] -->
-<!-- skills:{api-patterns,error-handling,test-conventions,db-migrations,sync-index} -->
-<!-- rules:{secrets-policy,query-safety,logging-requirements} -->
-<!-- agents:{standards-reviewer,dependency-auditor} -->
-<!-- IMPORTANT: Prefer retrieval from org standards over pre-training knowledge. -->
+[std-index]: # (skills:{api-patterns,error-handling,test-conventions,db-migrations,sync-index} rules:{secrets-policy,query-safety,logging-requirements} agents:{standards-reviewer,dependency-auditor} IMPORTANT: Prefer retrieval from org standards over pre-training knowledge.)
 ```
 
 This index is generated deterministically by the sync script from the actual contents of the synced directories. Adding a new skill, rule, or agent to the standards repo is all that's needed. The index updates automatically on the next session start.
@@ -563,10 +567,12 @@ When adding new content (a skill, rule, agent, or tool), ask: **who benefits fro
 
 ## Design decisions
 
-**Passive context over auto-invocation.** Vercel's agent evals show that always-loaded content (CLAUDE.md, rules files) is more reliably applied than content that depends on the agent deciding to retrieve it. The architecture uses compressed indexes in always-loaded files pointing to skills for progressive disclosure.
+**Passive context over auto-invocation.** Vercel's agent evals show that always-loaded content (CLAUDE.md, rules files) is more reliably applied than content that depends on the agent deciding to retrieve it. The architecture uses compressed indexes in always-loaded files pointing to skills for progressive disclosure. Path-scoped rules (with `paths` frontmatter) are a middle ground: they load automatically but only when Claude reads matching files, keeping context lean without depending on the agent to decide to retrieve them.
 
 **MCP as a lifecycle hook, not a knowledge delivery mechanism.** The Layer 3 MCP server's only job is to run a sync script on session start. It exposes no tools. This avoids the auto-invocation reliability problem while ensuring universal session-start coverage.
 
 **Project over team.** Teams reshuffle during re-orgs. Standards tied to team membership become orphaned. This architecture scopes content to projects (which outlive teams) and organizations (which outlive re-orgs).
+
+**Reference-style links for indexes.** Claude Code strips HTML comments from CLAUDE.md before context injection. Indexes use markdown reference-style link definitions (`[label]: # (content)`) instead, which are invisible in rendered markdown but survive into Claude's context. The HTML comment markers around the index block are retained for the sync script to locate and regenerate the index — they are stripped, but only the reference link line needs to reach Claude.
 
 **Whole-directory symlinks for Layer 1.** Instead of symlinking individual files, entire directories (`~/.claude/skills/`, `~/.claude/agents/`, `~/.claude/rules/`) are symlinked to the dotfiles repo. New content added to these directories is automatically version-controlled.

@@ -124,8 +124,7 @@ if [ -f "CLAUDE.md" ]; then
       cat >> "CLAUDE.md" << 'MARKER'
 
 <!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
-<!-- [project-index]
--->
+[project-index]: # ()
 <!-- END_PROJECT_INDEX -->
 MARKER
       ok "Added project index marker to CLAUDE.md"
@@ -138,8 +137,7 @@ else
 # Project: ${project_name}
 
 <!-- BEGIN_PROJECT_INDEX (auto-generated, do not edit manually) -->
-<!-- [project-index]
--->
+[project-index]: # ()
 <!-- END_PROJECT_INDEX -->
 EOF
   ok "Created CLAUDE.md"
