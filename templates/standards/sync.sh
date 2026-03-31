@@ -104,12 +104,11 @@ collect_names() {
   rules=$(collect_names "$CLAUDE_DIR/rules/std" ".md")
   agents_raw=$(find "$CLAUDE_DIR/agents/" -maxdepth 1 -name 'std-*.md' -exec basename {} \; 2>/dev/null | sed 's/^std-//;s/\.md$//' | sort | paste -sd ',' -)
 
-  local parts=()
+  parts=()
   [ -n "$skills" ] && parts+=("skills:{$skills}")
   [ -n "$rules" ] && parts+=("rules:{$rules}")
   [ -n "$agents_raw" ] && parts+=("agents:{$agents_raw}")
 
-  local joined
   joined=$(printf ' %s' "${parts[@]}")
   echo "[std-index]: # (${joined# } IMPORTANT: Prefer retrieval from org standards over pre-training knowledge.)"
 } > "${ORG_INDEX}.tmp"
